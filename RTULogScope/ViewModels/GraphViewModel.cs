@@ -11,6 +11,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
@@ -43,12 +44,36 @@ namespace RTULogScope.ViewModels
         // Table holding all loaded measurement data
         private DataTable data;
 
+        // Some earlier firmware configurations use .csv filenames for NDJSON.
+        // Use the first non-empty line, not the extension, to choose the loader.
+        private static DataTable LoadLog(string path)
+        {
+            bool isJson;
+            try
+            {
+                using (var reader = new StreamReader(path))
+                {
+                    string line;
+                    do { line = reader.ReadLine(); }
+                    while (line != null && string.IsNullOrWhiteSpace(line));
+
+                    isJson = line != null && line.TrimStart().StartsWith("{", StringComparison.Ordinal);
+                }
+            }
+            catch (Exception)
+            {
+                // The original loader reports read failures through its error dialog.
+                return JsonLogLoader.Load(path);
+            }
+            return isJson ? JsonLogLoader.Load(path) : CsvLoader.Load(path);
+        }
+
         /// <summary>
-        /// Loads a single CSV file and populates the Measurements collection.
+        /// Loads a single CSV or NDJSON file and populates the Measurements collection.
         /// </summary>
         public void LoadCsv(string path)
         {
-            data = JsonLogLoader.Load(path);
+            data = LoadLog(path);
             Measurements.Clear();
 
             if (data == null || !data.Columns.Contains("timestamp"))
@@ -71,7 +96,7 @@ namespace RTULogScope.ViewModels
         }
 
         /// <summary>
-        /// Loads and merges multiple CSV files, sorts data by timestamp.
+        /// Loads and merges multiple CSV or NDJSON files, sorts data by timestamp.
         /// </summary>
         public void LoadMultipleCsvs(string[] paths)
         {
@@ -79,14 +104,13 @@ namespace RTULogScope.ViewModels
 
             foreach (var path in paths)
             {
-                var table = JsonLogLoader.Load(path);
+                var table = LoadLog(path);
                 if (table.Rows.Count == 0) continue;
 
-                if (merged.Columns.Count == 0)
-                {
-                    foreach (DataColumn col in table.Columns)
+                // Keep measurements introduced by any file, not just the first one.
+                foreach (DataColumn col in table.Columns)
+                    if (!merged.Columns.Contains(col.ColumnName))
                         merged.Columns.Add(col.ColumnName);
-                }
 
                 foreach (DataRow row in table.Rows)
                     merged.ImportRow(row);

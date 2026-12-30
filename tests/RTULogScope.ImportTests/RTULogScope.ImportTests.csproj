@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../RTULogScope/Services/CsvLoader.cs" Link="CsvLoader.cs" />
+    <Compile Include="../../RTULogScope/Services/JsonLogLoader.cs" Link="JsonLogLoader.cs" />
+    <Compile Include="../../RTULogScope/ViewModels/GraphViewModel.cs" Link="GraphViewModel.cs" />
+    <Compile Include="../../RTULogScope/Models/SelectableItem.cs" Link="SelectableItem.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="OxyPlot.Core" Version="2.2.0" />
+  </ItemGroup>
+</Project>
